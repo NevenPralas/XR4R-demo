@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "open3d": "^0.2.4",
+    "pytorch": "^0.0.1"
+  }
+}

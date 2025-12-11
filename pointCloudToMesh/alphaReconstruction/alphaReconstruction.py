@@ -5,7 +5,7 @@ import sys
 import os
 import time
 
-def create_mesh_from_pointcloud(input_file, output_file="mesh_output.ply", alpha=0.03):
+def create_mesh_from_pointcloud(input_file, output_file="mesh_output.ply", alpha=0.3):
     """Create mesh from point cloud using Alpha Shapes method"""
     
     if not os.path.exists(input_file):

@@ -22,30 +22,46 @@ def create_mesh_from_pointcloud(ply_file, output_file="mesh_output.ply"):
        
        # === 2. Noise removal ===
        print("Removing outliers...")
-       pcd, ind = pcd.remove_statistical_outlier(nb_neighbors=50, std_ratio=1.5)
+       pcd, ind = pcd.remove_statistical_outlier(nb_neighbors=75, std_ratio=1.0)
        print(f"Remaining {len(pcd.points)} points after cleaning")
        
        # === 3. (Optional) very light downsample ===
        print("Light downsampling...")
-       pcd = pcd.voxel_down_sample(voxel_size=0.005)
+       pcd = pcd.voxel_down_sample(voxel_size=0.01)
        print(f"Remaining {len(pcd.points)} points after downsampling")
        
        # === 4. Normal estimation ===
        print("Estimating normals...")
        pcd.estimate_normals(search_param=o3d.geometry.KDTreeSearchParamHybrid(
            radius=0.1, max_nn=50))
-       print("Normals estimated")
+       pcd.orient_normals_consistent_tangent_plane(50)
+       print("Normals estimated and oriented")
        
        # === 5. Poisson reconstruction ===
        print("Poisson mesh reconstruction...")
        mesh, densities = o3d.geometry.TriangleMesh.create_from_point_cloud_poisson(
-           pcd, depth=15)
+           pcd, depth=10)
        print(f"Created mesh with {len(mesh.vertices)} vertices and {len(mesh.triangles)} triangles")
-       
+
+       # === Transfer Point Color to Mesh Color
+       if pcd.has_colors():
+           print("Transferring vertex colors from point cloud...")
+           pcd_tree = o3d.geometry.KDTreeFlann(pcd)
+           mesh.vertex_colors = o3d.utility.Vector3dVector([])
+           
+           for v in mesh.vertices:
+               _, idx, _ = pcd_tree.search_knn_vector_3d(v,1)
+               mesh.vertex_colors.append(pcd.colors[idx[0]])
+           print("Colors transferred!")
+       else:
+           print("Warning: Input point cloud has no colors!")
+           
+           
+        
        # === 6. Filtering low-density vertices ===
        print("Filtering low-density vertices...")
        densities = np.asarray(densities)
-       cutoff = np.quantile(densities, 0.10)
+       cutoff = np.quantile(densities, 0.20)
        vertices_to_remove = densities < cutoff
        mesh.remove_vertices_by_mask(vertices_to_remove)
        print(f"Remaining {len(mesh.vertices)} vertices after filtering")
